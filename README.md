@@ -1,25 +1,70 @@
-# Monthly Planner · 月计划表
+# Monthly Planner
 
-**简体中文** · [English](README.en.md)
+**English** · [简体中文](README.zh-CN.md)
 
-适用于当前 Mac 的离线月历，使用 Swift、AppKit、系统 WebKit 和 SQLite。无需后台网页服务、浏览器、登录或网络连接。安装在当前用户的应用程序目录。
+Monthly Planner is an offline calendar for macOS. Plan a month at a glance, keep weekly priorities next to your daily tasks, and count down to a date. The app uses Swift, AppKit, WebKit, and SQLite. It runs on your Mac without a browser, web server, account, or internet connection.
 
-## 日常使用
+## Plan your month
 
-- 右键点击日期数字或格子空白处，选择「设为倒计时目标日」。从今天起，日期格左上角显示距目标日的剩余天数，当天标为「目标日」。过去的日期和目标日之后的日期不显示倒计时。跨月、跨年有效，每天午夜自动更新。一次显示一个目标，右键其他日期可更换，点击任意倒计时标记可清除。目标日随计划一起保存和备份，导入未包含倒计时字段的旧备份时保留原有目标。
+Each row runs from Monday through Sunday. The leftmost column holds the week's priorities.
 
-- 用顶部的中文和 English 按钮切换语言。点击日期格输入任务，回车新增，右边的方框标记完成。点击左侧时钟设置起止时间。周重点只显示文字和勾选框。
-- ⌘T 返回今天，⌘[ 和 ⌘] 翻月。⌘S 导出全部计划，⌘O 导入备份，⌘P 打印。修改会自动写入本机，关闭最后一个窗口时退出。
-- 数据文件为 `~/Library/Application Support/Monthly Planner/planner.db`。菜单「文件 → 显示数据库」可在访达中定位。请在退出后再手动复制数据库。
-- 「文件 → 在访达中显示备份」打开数据库同目录下的 Backups。应用打开时会按当地日期创建 JSON 快照，当天的副本在编辑停止约两秒后及正常退出时更新。跨天运行也会生成新快照。它们保存在同一台 Mac 上，重要计划可另行导出到其他设备。
-- 通过「导入备份」选择 JSON 文件。导入会合并数据，相同日期或同一周的整组内容以导入文件为准，其他日期和周保留。导入覆盖前会另存一份带 before-import 字样的快照。旧版 HTML 的 JSON 备份也可导入。两个版本的数据各自独立。
-- 任务内容、时间段、语言和月份由本地 SQLite 管理。数据和备份未做应用层加密。数据库的 plans 表以日期或周为单位保存任务数组，tasks 视图可供只读查询。周键沿用旧版周一前一天的日期。
+- **Daily tasks** — Click a date cell and type. Press Return to add another task. Click the clock to set a start and end time. The time range appears before the task.
+- **Weekly priorities** — Add items in the **Weekly priorities** column. These items have no time ranges.
+- **Completed items** — Check the box on the right to strike through a task or priority. Uncheck it to mark the item incomplete.
+- **Language** — Choose **中文** or **English** at the top of the window. Your entries stay in the language you wrote them in.
 
-## 从源码构建
+Changes save automatically on your Mac. Closing the last window quits the app.
 
-在此目录运行 `./build.sh`。需要当前 Mac 的 Xcode Command Line Tools。脚本输出应用路径并进行本机临时签名，不会覆盖已安装的应用。请退出原应用再更换。发布给其他设备需另外处理签名和公证。
+### Set a countdown
 
-用 `./build.sh --qa` 构建隔离的测试版。测试版使用系统临时目录下的 MonthlyPlanner-QA。运行存储测试可执行以下命令。
+Right-click a date number or an empty part of a day cell and choose **Count down to this date**. Starting today, each cell shows the number of days left in its upper-left corner. The target date shows **Goal**. Past dates and dates after the goal show no countdown.
+
+The countdown works across months and years and updates at local midnight. You can set one goal at a time. Right-click another date and choose **Move countdown to this date** to change it. To remove it, click any countdown badge and choose **Clear countdown**.
+
+### Keyboard shortcuts
+
+| Action | Shortcut |
+| --- | --- |
+| Go to today | ⌘T |
+| Previous month | ⌘[ |
+| Next month | ⌘] |
+| Export all plans | ⌘S |
+| Import a backup | ⌘O |
+| Print the month or save it as a PDF | ⌘P |
+
+## Back up and restore plans
+
+Choose **File → Show Backups in Finder** to open the `Backups` folder next to the database. Monthly Planner creates a JSON snapshot on launch and at local midnight if the app stays open. It updates the day's snapshot about two seconds after you stop editing and when you quit normally.
+
+Automatic backups stay on the same Mac. Use **File → Export All Plans…** to save a copy on another device.
+
+To restore a JSON file, choose **File → Import Backup…**. Review the changes before confirming.
+
+- **Each imported day or week replaces the entire list for that day or week.** Other lists stay intact. Before overwriting existing data, the app saves a snapshot with `before-import` in its filename.
+- Backups include the countdown. If an older backup has no countdown field, your current goal stays in place.
+- The app accepts JSON exports from the earlier standalone HTML version. The two versions store data separately.
+
+### Local storage
+
+Choose **File → Show Database in Finder** to locate `~/Library/Application Support/Monthly Planner/planner.db`. Quit the app before manually copying the database.
+
+SQLite stores your plans, time ranges, countdown, language, and last viewed month. The app does not encrypt the database or backups. The `plans` table stores one task array per day or week. Use the `tasks` view for read-only queries. For compatibility with earlier versions, each weekly key uses the date of the Sunday before that week's Monday.
+
+## Build from source
+
+Install the Xcode Command Line Tools on your Mac, then run this command from the repository root.
+
+```sh
+./build.sh
+```
+
+The script builds the app, applies an ad hoc signature for local use, and prints the path to `Monthly Planner.app`. To install it, copy the app to `~/Applications/`. Quit any existing copy before replacing it. The build script leaves installed copies untouched. Distribution to other Macs requires separate signing and notarization.
+
+### Test with isolated data
+
+Run `./build.sh --qa` to build **Planner QA**. It stores its data in `MonthlyPlanner-QA` under the system temporary directory.
+
+Run the storage tests from the repository root.
 
 ```sh
 mkdir -p build
@@ -27,4 +72,6 @@ swiftc Store.swift StoreTests.swift -o build/StoreTests
 build/StoreTests
 ```
 
-MIT License
+## License
+
+[MIT License](LICENSE)
