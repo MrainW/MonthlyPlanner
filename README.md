@@ -1,5 +1,7 @@
 # Monthly Planner · 月计划表
 
+**简体中文** · [English](README.en.md)
+
 适用于当前 Mac 的离线月历，使用 Swift、AppKit、系统 WebKit 和 SQLite。无需后台网页服务、浏览器、登录或网络连接。安装在当前用户的应用程序目录。
 
 ## 日常使用

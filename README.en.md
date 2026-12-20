@@ -1,0 +1,77 @@
+# Monthly Planner
+
+[简体中文](README.md) · **English**
+
+Monthly Planner is an offline calendar for macOS. Plan a month at a glance, keep weekly priorities next to your daily tasks, and count down to a date. The app uses Swift, AppKit, WebKit, and SQLite. It runs on your Mac without a browser, web server, account, or internet connection.
+
+## Plan your month
+
+Each row runs from Monday through Sunday. The leftmost column holds the week's priorities.
+
+- **Daily tasks** — Click a date cell and type. Press Return to add another task. Click the clock to set a start and end time. The time range appears before the task.
+- **Weekly priorities** — Add items in the **Weekly priorities** column. These items have no time ranges.
+- **Completed items** — Check the box on the right to strike through a task or priority. Uncheck it to mark the item incomplete.
+- **Language** — Choose **中文** or **English** at the top of the window. Your entries stay in the language you wrote them in.
+
+Changes save automatically on your Mac. Closing the last window quits the app.
+
+### Set a countdown
+
+Right-click a date number or an empty part of a day cell and choose **Count down to this date**. Starting today, each cell shows the number of days left in its upper-left corner. The target date shows **Goal**. Past dates and dates after the goal show no countdown.
+
+The countdown works across months and years and updates at local midnight. You can set one goal at a time. Right-click another date and choose **Move countdown to this date** to change it. To remove it, click any countdown badge and choose **Clear countdown**.
+
+### Keyboard shortcuts
+
+| Action | Shortcut |
+| --- | --- |
+| Go to today | ⌘T |
+| Previous month | ⌘[ |
+| Next month | ⌘] |
+| Export all plans | ⌘S |
+| Import a backup | ⌘O |
+| Print the month or save it as a PDF | ⌘P |
+
+## Back up and restore plans
+
+Choose **File → Show Backups in Finder** to open the `Backups` folder next to the database. Monthly Planner creates a JSON snapshot on launch and at local midnight if the app stays open. It updates the day's snapshot about two seconds after you stop editing and when you quit normally.
+
+Automatic backups stay on the same Mac. Use **File → Export All Plans…** to save a copy on another device.
+
+To restore a JSON file, choose **File → Import Backup…**. Review the changes before confirming.
+
+- **Each imported day or week replaces the entire list for that day or week.** Other lists stay intact. Before overwriting existing data, the app saves a snapshot with `before-import` in its filename.
+- Backups include the countdown. If an older backup has no countdown field, your current goal stays in place.
+- The app accepts JSON exports from the earlier standalone HTML version. The two versions store data separately.
+
+### Local storage
+
+Choose **File → Show Database in Finder** to locate `~/Library/Application Support/Monthly Planner/planner.db`. Quit the app before manually copying the database.
+
+SQLite stores your plans, time ranges, countdown, language, and last viewed month. The app does not encrypt the database or backups. The `plans` table stores one task array per day or week. Use the `tasks` view for read-only queries. For compatibility with earlier versions, each weekly key uses the date of the Sunday before that week's Monday.
+
+## Build from source
+
+Install the Xcode Command Line Tools on your Mac, then run this command from the repository root.
+
+```sh
+./build.sh
+```
+
+The script builds the app, applies an ad hoc signature for local use, and prints the path to `Monthly Planner.app`. To install it, copy the app to `~/Applications/`. Quit any existing copy before replacing it. The build script leaves installed copies untouched. Distribution to other Macs requires separate signing and notarization.
+
+### Test with isolated data
+
+Run `./build.sh --qa` to build **Planner QA**. It stores its data in `MonthlyPlanner-QA` under the system temporary directory.
+
+Run the storage tests from the repository root.
+
+```sh
+mkdir -p build
+swiftc Store.swift StoreTests.swift -o build/StoreTests
+build/StoreTests
+```
+
+## License
+
+[MIT License](LICENSE)
