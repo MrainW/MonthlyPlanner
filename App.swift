@@ -1,6 +1,9 @@
 import AppKit
 import WebKit
 import UniformTypeIdentifiers
+#if !QA
+import Sparkle
+#endif
 
 @main
 @MainActor
@@ -14,6 +17,11 @@ final class Planner: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDele
     private var terminating = false
     private var ready = false
     private var backupFailure = false
+    #if !QA
+    // Keep a single controller even when the menu is rebuilt after a language change.
+    private lazy var updates = SPUStandardUpdaterController(
+        startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+    #endif
     private var name: String { "Monthly Planner" }
     private func tr(_ zh:String, _ en:String) -> String { lang == "zh" ? zh : en }
 
@@ -85,6 +93,11 @@ final class Planner: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDele
         }
         let app=menu(name)
         app.addItem(withTitle:tr("关于 ","About ")+name,action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)),keyEquivalent:"")
+        #if !QA
+        let check = app.addItem(withTitle:tr("检查更新…","Check for Updates…"),
+            action:#selector(SPUStandardUpdaterController.checkForUpdates(_:)),keyEquivalent:"")
+        check.target = updates
+        #endif
         app.addItem(.separator())
         app.addItem(withTitle:tr("隐藏 ","Hide ")+name,action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
         app.addItem(withTitle:tr("退出 ","Quit ")+name,action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")

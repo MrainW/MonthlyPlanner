@@ -4,8 +4,7 @@ cd "$(dirname "$0")"
 name="Monthly Planner"
 bundle="org.monthlyplanner.desktop"
 flags=(-O)
-version=1.1.1
-build_number=3
+version=1.2.0
 minimum="$(sw_vers -productVersion | cut -d. -f1).0"
 if [[ "${1:-}" == "--qa" ]]; then
   name="Planner QA"
@@ -17,7 +16,6 @@ elif [[ "${1:-}" == "--universal" ]]; then
     exit 2
   fi
   version="${2#v}"
-  build_number="$version"
   minimum=15.0
 elif [[ $# -ne 0 ]]; then
   echo "Usage: ./build.sh [--qa | --universal vMAJOR.MINOR.PATCH]" >&2
@@ -29,6 +27,29 @@ app="$work/$name.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$work/AppIcon.iconset"
 export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$PWD/build/Modules}"
 binary="$app/Contents/MacOS/MonthlyPlanner"
+update_settings=""
+if [[ "${1:-}" != "--qa" ]]; then
+  sparkle="$(./scripts/sparkle.sh)"
+  public_key="$(cat scripts/sparkle-public-key.txt)"
+  [[ "$public_key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || { echo "Invalid Sparkle public key" >&2; exit 1; }
+  frameworks="$app/Contents/Frameworks"
+  mkdir -p "$frameworks"
+  ditto "$sparkle/Sparkle.framework" "$frameworks/Sparkle.framework"
+  cp "$sparkle/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE.txt"
+  flags+=(-F "$frameworks" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks)
+  update_settings="$(cat <<SETTINGS
+<key>SUFeedURL</key><string>https://github.com/MrainW/MonthlyPlanner/releases/latest/download/appcast.xml</string>
+<key>SUPublicEDKey</key><string>$public_key</string>
+<key>SUEnableAutomaticChecks</key><false/>
+<key>SUAllowsAutomaticUpdates</key><false/>
+<key>SUAllowsPackageUpdates</key><false/>
+<key>SUVerifyUpdateBeforeExtraction</key><true/>
+<key>SURequireSignedFeed</key><true/>
+<key>SURequireFeedBundleIdentifier</key><true/>
+<key>SUSignedFeedFailureExpirationInterval</key><integer>0</integer>
+SETTINGS
+)"
+fi
 compile() {
   swiftc -module-cache-path "$CLANG_MODULE_CACHE_PATH" -module-name MonthlyPlanner \
     Store.swift App.swift "${flags[@]}" "$@"
@@ -58,13 +79,14 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>AppIcon.icns</string>
 <key>CFBundleShortVersionString</key><string>$version</string>
-<key>CFBundleVersion</key><string>$build_number</string>
+<key>CFBundleVersion</key><string>$version</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>LSMultipleInstancesProhibited</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>LSMinimumSystemVersion</key><string>$minimum</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string></array>
+$update_settings
 </dict></plist>
 PLIST
 plutil -lint "$app/Contents/Info.plist" >&2

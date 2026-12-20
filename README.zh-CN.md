@@ -31,6 +31,12 @@ shasum -a 256 -c SHA256SUMS.txt
 
 </details>
 
+## 在应用内更新
+
+从 v1.2.0 起，在 Mac 顶部菜单栏选择 **Monthly Planner → 检查更新…**。发现新版后，点击「安装更新」，下载完成后选择「安装并重新启动」。更新窗口的语言跟随 macOS。使用 v1.1.1 或更早版本的用户需要先按[安装说明](#安装说明)手动替换一次应用。原有计划和备份保留在原目录中。
+
+日常使用可完全离线。只有主动检查或下载更新时，更新组件才会连接 GitHub。计划和备份不会上传。[Sparkle](https://sparkle-project.org/documentation/) 会验证更新清单的签名，并在解压前校验安装包签名。
+
 ## 日常使用
 
 - 点击日期格输入任务，按回车新增一项。勾选右侧的方框即可划掉已完成的任务。
@@ -67,9 +73,9 @@ shasum -a 256 -c SHA256SUMS.txt
 
 ## 从源码构建
 
-在此目录运行 `./build.sh`。需要当前 Mac 的 Xcode Command Line Tools。脚本输出应用路径并进行本机临时签名，不会覆盖已安装的应用。请退出原应用再更换。
+在此目录运行 `./build.sh`。需要当前 Mac 的 Xcode Command Line Tools。首次构建会下载指定版本的 Sparkle，并校验 SHA-256。脚本输出应用路径并进行本机临时签名，不会覆盖已安装的应用。请退出原应用再更换。
 
-用 `./build.sh --qa` 构建隔离的测试版。测试版使用系统临时目录下的 MonthlyPlanner-QA。运行存储测试可执行以下命令。
+用 `./build.sh --qa` 构建隔离的测试版。测试版不含更新组件，使用系统临时目录下的 MonthlyPlanner-QA。运行存储测试可执行以下命令。
 
 ```sh
 mkdir -p build
@@ -84,12 +90,12 @@ build/StoreTests
 正式发布时，在要发布的提交上创建并推送新的 `v主版本.次版本.修订号` 标签。请将示例中的版本号换成下一版的实际版本号。
 
 ```sh
-git tag -a v1.2.0 -m "Monthly Planner 1.2.0"
-git push origin refs/tags/v1.2.0
+git tag -a v1.2.1 -m "Monthly Planner 1.2.1"
+git push origin refs/tags/v1.2.1
 ```
 
-GitHub Actions 会把标签中的版本号写入应用，运行存储测试，构建并验证双架构安装包，再发布 `MonthlyPlanner-macOS.zip` 和 `SHA256SUMS.txt`。下载按钮始终指向最新正式版。普通分支推送和 `v1.2.0-beta.1` 等预发布标签不会触发发布。工作流沿用临时签名，不进行 Apple 公证。
+GitHub Actions 会把标签中的版本号写入应用，运行存储测试，构建并验证双架构安装包，再对安装包和更新清单签名，发布 `MonthlyPlanner-macOS.zip`、`SHA256SUMS.txt` 和 `appcast.xml`。正式发布依赖与 `scripts/sparkle-public-key.txt` 匹配的 Actions 密钥 `SPARKLE_PRIVATE_KEY`。请在仓库外安全备份私钥。发布后请勿修改已签名的清单或替换安装包。下载按钮始终指向最新正式版。普通分支推送和 `v1.2.0-beta.1` 等预发布标签不会触发发布。工作流沿用临时签名，不进行 Apple 公证。
 
 在本机运行 `./scripts/package-macos.sh v1.2.0` 可单独测试打包，输出目录为 `build/release/`。
 
-MIT License
+[MIT 许可证](LICENSE) · 应用附带 [Sparkle](https://github.com/sparkle-project/Sparkle)，其许可证位于 `Contents/Resources/Sparkle-LICENSE.txt`。

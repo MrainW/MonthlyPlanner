@@ -31,6 +31,12 @@ The expected result is `MonthlyPlanner-macOS.zip: OK`. If the check fails, disca
 
 </details>
 
+## Update from the app
+
+Starting with v1.2.0, choose **Monthly Planner → Check for Updates…** in the macOS menu bar. If a newer version is available, choose **Install Update**, then **Install and Relaunch**. If you have v1.1.1 or earlier, follow the [installation steps](#install-on-macos) once to replace the old app. Your plans and backups stay in their existing folder.
+
+Planning works offline. The updater contacts GitHub only when you request a check or an update. It never uploads your plans or backups. [Sparkle](https://sparkle-project.org/documentation/) verifies the signed update feed and checks the ZIP signature before extraction. The update dialogs follow your macOS language.
+
 ## Plan your month
 
 Each row runs from Monday through Sunday. The leftmost column holds the week's priorities.
@@ -93,11 +99,11 @@ Install the Xcode Command Line Tools on your Mac, then run this command from the
 ./build.sh
 ```
 
-The script builds the app, applies an ad hoc signature for local use, and prints the path to `Monthly Planner.app`. To install it, copy the app to `~/Applications/`. Quit any existing copy before replacing it. The build script leaves installed copies untouched.
+The first build downloads a pinned version of Sparkle and verifies its SHA-256 checksum. The script builds the app, applies an ad hoc signature for local use, and prints the path to `Monthly Planner.app`. To install it, copy the app to `~/Applications/`. Quit any existing copy before replacing it. The build script leaves installed copies untouched.
 
 ### Test with isolated data
 
-Run `./build.sh --qa` to build **Planner QA**. It stores its data in `MonthlyPlanner-QA` under the system temporary directory.
+Run `./build.sh --qa` to build **Planner QA** without the updater. It stores its data in `MonthlyPlanner-QA` under the system temporary directory.
 
 Run the storage tests from the repository root.
 
@@ -114,14 +120,14 @@ Maintainers can test the full build without publishing by selecting **Run workfl
 To publish, push a new stable tag in the form `vMAJOR.MINOR.PATCH` on the intended commit. Replace the example version with the next release number.
 
 ```sh
-git tag -a v1.2.0 -m "Monthly Planner 1.2.0"
-git push origin refs/tags/v1.2.0
+git tag -a v1.2.1 -m "Monthly Planner 1.2.1"
+git push origin refs/tags/v1.2.1
 ```
 
-GitHub Actions uses the tag as the app version, runs the storage tests, builds both architectures, and verifies the packaged app. It publishes `MonthlyPlanner-macOS.zip` and `SHA256SUMS.txt` with the same filenames used by the download links. Branch pushes and prerelease tags such as `v1.2.0-beta.1` do not publish releases. The workflow uses ad hoc signing and skips Apple notarization.
+GitHub Actions uses the tag as the app version, runs the storage tests, builds both architectures, and verifies the packaged app. The tag workflow needs the `SPARKLE_PRIVATE_KEY` Actions secret matching `scripts/sparkle-public-key.txt`. Keep a secure backup of the private key outside the repository. The workflow signs the ZIP and publishes `appcast.xml` alongside `MonthlyPlanner-macOS.zip` and `SHA256SUMS.txt`. Never edit the signed feed or replace the ZIP after publication. Branch pushes and prerelease tags such as `v1.2.0-beta.1` do not publish releases. The workflow uses ad hoc signing and skips Apple notarization.
 
 To test packaging locally, run `./scripts/package-macos.sh v1.2.0`. The files appear in `build/release/`.
 
 ## License
 
-[MIT License](LICENSE)
+[MIT License](LICENSE) · The app includes [Sparkle](https://github.com/sparkle-project/Sparkle), with its license in `Contents/Resources/Sparkle-LICENSE.txt`.

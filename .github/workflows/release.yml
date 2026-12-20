@@ -28,12 +28,21 @@ jobs:
             tag=v0.0.0
           fi
           ./scripts/package-macos.sh "$tag"
+      - name: Sign the ZIP and generate the signed Sparkle feed
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        shell: bash
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          : "${SPARKLE_PRIVATE_KEY:?Missing release signing key}"
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | env -u SPARKLE_PRIVATE_KEY ./scripts/sign-update.sh "$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             build/release/MonthlyPlanner-macOS.zip
             build/release/SHA256SUMS.txt
+            build/release/appcast.xml
           if-no-files-found: error
           retention-days: 3
 
@@ -53,7 +62,9 @@ jobs:
           name: ${{ needs.package.outputs.artifact }}
           digest-mismatch: error
       - name: Check download integrity
-        run: sha256sum --check --strict SHA256SUMS.txt
+        run: |
+          sha256sum --check --strict SHA256SUMS.txt
+          test -s appcast.xml
       - name: Publish a new stable version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -83,10 +94,14 @@ jobs:
           cat > notes.md <<'NOTES'
           **macOS 15+ · Apple silicon & Intel**
 
+          **Already using v1.2.0 or later?** Choose **Monthly Planner → Check for Updates…** to install from the app.
+
+          **使用 v1.2.0 或更高版本？** 选择「Monthly Planner → 检查更新…」即可在应用内安装新版。
+
           Download **MonthlyPlanner-macOS.zip**, unzip it and drag **Monthly Planner.app** into Applications. This build is ad hoc signed and has not been notarized by Apple. [Installation and verification](https://github.com/MrainW/MonthlyPlanner#install-on-macos)
 
           下载 **MonthlyPlanner-macOS.zip**，解压后将 **Monthly Planner.app** 拖入「应用程序」。此版本采用临时签名，未经 Apple 公证。[安装与校验说明](https://github.com/MrainW/MonthlyPlanner/blob/main/README.zh-CN.md#安装说明)
           NOTES
-          gh release create "$tag" MonthlyPlanner-macOS.zip SHA256SUMS.txt \
+          gh release create "$tag" MonthlyPlanner-macOS.zip SHA256SUMS.txt appcast.xml \
             --repo "$repo" --verify-tag --latest --title "Monthly Planner ${tag#v} for macOS" \
             --notes-file notes.md --generate-notes
