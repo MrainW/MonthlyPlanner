@@ -1,0 +1,25 @@
+# Local macOS build products
+.DS_Store
+/build/
+*.app/
+*.dSYM/
+*.xcuserstate
+xcuserdata/
+
+# Local database, planner exports and backups
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+Backups/
+Monthly-plans-*.json
+全部月计划-*.json
+????-??-??*.json
+
+# Developer-specific configuration
+.env
+.env.*
+*.p12
+*.mobileprovision
