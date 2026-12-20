@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="186" height="44" viewBox="0 0 186 44" role="img" aria-labelledby="title">
+  <title id="title">下载 macOS 版</title>
+  <rect width="186" height="44" rx="10" fill="#0b7359"/>
+  <path d="M28 12v14m-6-6 6 6 6-6M19 26v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="49" y="28" fill="white" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, 'PingFang SC', sans-serif" font-size="16" font-weight="600">下载 macOS 版</text>
+</svg>

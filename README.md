@@ -2,9 +2,34 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
+[![Download Monthly Planner for macOS (ZIP)](docs/download-en.svg)](https://github.com/MrainW/MonthlyPlanner/releases/latest/download/MonthlyPlanner-macOS.zip)
+
+macOS 15 or later · Apple silicon and Intel · [Installation](#install-on-macos) · [Release notes](https://github.com/MrainW/MonthlyPlanner/releases/latest)
+
 Monthly Planner is an offline calendar for macOS. Plan a month at a glance, keep weekly priorities next to your daily tasks, and count down to a date. The app uses Swift, AppKit, WebKit, and SQLite. It runs on your Mac without a browser, web server, account, or internet connection.
 
 ![April 2027 sample calendar with weekly priorities, completed tasks, and a 15-day countdown to a spring talk](docs/screenshots/month-en.png)
+
+## Install on macOS
+
+1. [Download MonthlyPlanner-macOS.zip](https://github.com/MrainW/MonthlyPlanner/releases/latest/download/MonthlyPlanner-macOS.zip). The ZIP contains the ready-to-use app for both Mac architectures.
+2. Double-click the ZIP in Finder. Drag **Monthly Planner.app** to **Applications**.
+3. Open **Monthly Planner** from Applications.
+
+**First launch.** This build has an ad hoc signature and has not been notarized by Apple. If macOS cannot verify the developer, first check the download and make sure you trust the source. After trying to open the app, go to **System Settings → Privacy & Security → Open Anyway** if that option is available. Stop if macOS reports malware or a damaged app. [Apple’s safety guidance](https://support.apple.com/en-us/102445)
+
+<details>
+<summary>Verify the ZIP with SHA-256</summary>
+
+Save [SHA256SUMS.txt](https://github.com/MrainW/MonthlyPlanner/releases/latest/download/SHA256SUMS.txt) in the same folder as the ZIP. Open Terminal in that folder and run the following command.
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+The expected result is `MonthlyPlanner-macOS.zip: OK`. If the check fails, discard the file and download both files again from the same release.
+
+</details>
 
 ## Plan your month
 

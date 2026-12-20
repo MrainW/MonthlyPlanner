@@ -2,9 +2,34 @@
 
 [English](README.md) · **简体中文**
 
-适用于当前 Mac 的离线月历，使用 Swift、AppKit、系统 WebKit 和 SQLite。无需后台网页服务、浏览器、登录或网络连接。安装在当前用户的应用程序目录。
+[![下载 Monthly Planner 的 macOS 版（ZIP）](docs/download-zh.svg)](https://github.com/MrainW/MonthlyPlanner/releases/latest/download/MonthlyPlanner-macOS.zip)
+
+macOS 15 或更高版本 · Apple 芯片和 Intel · [安装说明](#安装说明) · [版本说明](https://github.com/MrainW/MonthlyPlanner/releases/latest)
+
+Monthly Planner 是一款离线月历，可在同一页安排每周重点、每日任务和目标日倒计时。应用使用 Swift、AppKit、系统 WebKit 和 SQLite，无需后台网页服务、浏览器、登录或网络连接。
 
 ![2027 年 4 月示例月历，展示本周重点、已完成的任务和距离春季分享会的 15 天倒计时](docs/screenshots/month-zh.png)
+
+## 安装说明
+
+1. [下载 MonthlyPlanner-macOS.zip](https://github.com/MrainW/MonthlyPlanner/releases/latest/download/MonthlyPlanner-macOS.zip)。同一个安装包适用于 Apple 芯片和 Intel Mac，无需编译。
+2. 在访达中双击 ZIP 解压，将 **Monthly Planner.app** 拖入「应用程序」文件夹。
+3. 从「应用程序」打开 **Monthly Planner**。
+
+**首次打开时**，macOS 可能会提示无法验证开发者。此版本采用临时签名，未经 Apple 公证。请先核对下载文件并确认来源可信。尝试打开应用后，如果「系统设置 → 隐私与安全性」中出现「仍要打开」，可点击该按钮确认。若系统提示含有恶意软件或应用已损坏，请停止安装。[查看 Apple 安全说明](https://support.apple.com/zh-cn/102445)
+
+<details>
+<summary>使用 SHA-256 校验安装包</summary>
+
+将 [SHA256SUMS.txt](https://github.com/MrainW/MonthlyPlanner/releases/latest/download/SHA256SUMS.txt) 下载到 ZIP 所在的文件夹，在该目录打开终端并执行以下命令。
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+看到 `MonthlyPlanner-macOS.zip: OK` 表示校验通过。若校验失败，请丢弃该文件，重新从同一版本下载 ZIP 和校验文件。
+
+</details>
 
 ## 日常使用
 
