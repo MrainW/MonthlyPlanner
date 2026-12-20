@@ -12,6 +12,7 @@ final class Store {
     let backups: URL
     private var db: OpaquePointer?
     private var cache: [String: String] = [:]
+    private(set) var countdown = ""
     private var lockFD: Int32 = -1
     static let format = "monthly-planner-v1"
 
@@ -44,6 +45,7 @@ final class Store {
           FROM plans p, json_each(p.items) j;
         """)
         cache = try pairs("SELECT id, items FROM plans")
+        countdown = try settings()["countdown"] ?? ""
     }
     deinit {
         if let db { sqlite3_close(db) }
@@ -94,7 +96,16 @@ final class Store {
         try cache.mapValues { try JSONSerialization.jsonObject(with: Data($0.utf8)) }
     }
     // Only rewrite changed lists, and publish the memory snapshot after SQLite commits.
-    func save(_ incoming: [String:Any], importing: Bool = false) throws {
+    func save(_ incoming: [String:Any], countdown target: String? = nil, importing: Bool = false) throws {
+        let nextTarget = target ?? countdown
+        if nextTarget != countdown && !nextTarget.isEmpty {
+            let date = DateFormatter()
+            date.locale = Locale(identifier:"en_US_POSIX")
+            date.timeZone = TimeZone(secondsFromGMT:0)
+            date.dateFormat = "yyyy-MM-dd"
+            guard let parsed = date.date(from:nextTarget), date.string(from:parsed) == nextTarget
+            else { throw PlannerError("Invalid countdown date") }
+        }
         var next = [String:String]()
         for (key, value) in incoming {
             guard key.range(of: #"^[dw]\d{4}-\d{2}-\d{2}$"#,options:.regularExpression) != nil,
@@ -104,15 +115,19 @@ final class Store {
             let json = try JSONSerialization.data(withJSONObject: rows, options: [.sortedKeys])
             next[key] = String(decoding: json, as: UTF8.self)
         }
-        guard cache != next else { return }
-        if importing && !cache.isEmpty { try backup(beforeImport: true) }
+        guard cache != next || countdown != nextTarget else { return }
+        if importing && (!cache.isEmpty || !countdown.isEmpty) { try backup(beforeImport: true) }
         try transaction {
+            if countdown != nextTarget {
+                try execute("INSERT OR REPLACE INTO settings VALUES ('countdown',?)",[nextTarget])
+            }
             for k in cache.keys where next[k] == nil { try execute("DELETE FROM plans WHERE id=?",[k]) }
             for (k,v) in next where cache[k] != v {
                 try execute("INSERT OR REPLACE INTO plans VALUES (?,?)",[k,v])
             }
         }
         cache = next
+        countdown = nextTarget
     }
     func backup(beforeImport: Bool = false, at date: Date = Date()) throws {
         let formatter = DateFormatter()
@@ -120,7 +135,7 @@ final class Store {
         formatter.dateFormat = "yyyy-MM-dd"
         let suffix = beforeImport ? "-before-import-" + UUID().uuidString.prefix(8) : ""
         let file = backups.appendingPathComponent(formatter.string(from:date) + suffix + ".json")
-        let output: [String:Any] = ["format": Self.format, "plans":try plans()]
+        let output: [String:Any] = ["format": Self.format, "plans":try plans(), "countdown":countdown]
         try JSONSerialization.data(withJSONObject:output, options:[.sortedKeys,.prettyPrinted]).write(to:file,options:.atomic)
     }
 }

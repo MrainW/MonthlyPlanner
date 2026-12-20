@@ -166,7 +166,7 @@ final class Planner: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDele
             case "load":
                 let prefs=try store.settings()
                 ready=true
-                replyHandler(["language":lang,"month":prefs["month"] ?? "","plans":try store.plans()],nil)
+                replyHandler(["language":lang,"month":prefs["month"] ?? "","plans":try store.plans(),"countdown":store.countdown],nil)
             case "setting":
                 guard let key=body["name"] as? String,let value=body["value"] as? String else { throw PlannerError("Invalid setting") }
                 try store.set(key,value)
@@ -174,7 +174,7 @@ final class Planner: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDele
                 replyHandler(true,nil)
             case "save":
                 guard let plans=body["plans"] as? [String:Any] else { throw PlannerError("Invalid plans") }
-                try store.save(plans,importing:body["importing"] as? Bool == true)
+                try store.save(plans,countdown:body["countdown"] as? String,importing:body["importing"] as? Bool == true)
                 afterWrite()
                 replyHandler(true,nil)
             case "export":

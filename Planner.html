@@ -157,6 +157,18 @@ textarea::placeholder{color:transparent}
 .cell:hover .task input:disabled,.cell:focus-within .task input:disabled{visibility:visible;cursor:text;border-color:#b8c9c3}
 .cell .num{pointer-events:none}
 .day{padding-inline:8px}
+.day .num{align-self:flex-end}
+.countdown{position:absolute;top:9px;left:7px;height:20px;padding:0 6px;border:0;border-radius:6px;background:#e8f0fb;color:#375f91;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.countdown:hover{background:#d5e6fa}
+.countdown.goal{background:#315f98;color:white}
+.countdown.goal:hover{background:#214a7b}
+.countdown[hidden],.past .countdown{display:none}
+#countMenu{position:fixed;inset:auto;margin:0;padding:5px;border:1px solid #d7e1dd;border-radius:12px;box-shadow:0 6px 24px #14352e26;color:var(--ink);background:#fff}
+#countMenu small{display:block;padding:5px 10px;color:#63746e;font-size:12px}
+#countMenu button{justify-content:flex-start;width:100%;padding:0 10px;border:0;height:31px;border-radius:7px}
+#countMenu button[hidden]{display:none}
+#countMenu button:hover,#countMenu button:focus-visible{background:var(--accent);color:white;outline:none}
+@container (max-width:140px){.countdown{font-size:11px;padding-inline:4px;left:5px}}
 footer{min-height:46px;justify-content:space-between;font-size:12px;color:#6a7977;gap:12px}
 #status{color:var(--accent)}
 #status.warn{color:#ad3a13;font-weight:bold}
@@ -187,6 +199,8 @@ h1{font-size:18pt}.head{height:9mm}
 .task:has(input:disabled){display:none}
 .cell,.cell.note{padding:3px 5px;box-shadow:none}
 .num{font-size:11pt;line-height:19px}
+.countdown{top:4px;left:4px;height:17px;font-size:8pt;padding-inline:4px}
+#countMenu{display:none}
 .note .num{font-size:9pt}
 }
 </style>
@@ -214,7 +228,12 @@ h1{font-size:18pt}.head{height:9mm}
 </div>
 <div id="weeks"></div>
 </main>
-<footer><span data-en="Press Enter to add a task. Check it off when done. Click the clock to set a time for a daily task.">回车新增一项，勾选划掉。点击每日计划中的时钟可设置起止时间。</span><span id="status" role="status"></span></footer>
+<footer><span data-en="Enter adds a task. Check to complete. Click the clock to set times. Right-click a date to set a countdown.">回车新增一项，勾选划掉。点击时钟设置起止时间，右键日期设置倒计时。</span><span id="status" role="status"></span></footer>
+<div id="countMenu" popover="manual" tabindex="-1" role="group" aria-labelledby="countDate">
+  <small id="countDate"></small>
+  <button id="setGoal"></button>
+  <button id="clearGoal"></button>
+</div>
 <dialog id="duration" aria-labelledby="timeTitle" aria-describedby="timeTask">
 <form id="timeForm">
 <h2 id="timeTitle" data-en="Set time range">设置时间段</h2>
@@ -284,12 +303,18 @@ function validate(obj){
   }
   return obj;
 }
-let viewMonth='';
+let viewMonth='',countdown='';
+function validateTarget(value){
+  if(value==='')return value;
+  if(typeof value!=='string'||!/^\d{4}-\d\d-\d\d$/.test(value)||
+    new Date(value).toISOString().slice(0,10)!==value)throw Error('Invalid date');
+  return value;
+}
 async function persist(importing=false){
   const id=++revision;
   dirty=true;statusText('saving');
   try{
-    await call('save',{plans:data,importing});
+    await call('save',{plans:data,countdown,importing});
     if(id===revision){dirty=false;statusText('saved')}
     return true;
   }catch(e){
@@ -301,6 +326,7 @@ async function persist(importing=false){
 async function launch(){
   const initial=await call('load');
   data=validate(initial.plans);
+  countdown=validateTarget(initial.countdown??'');
   language=initial.language;
   viewMonth=initial.month||'';
   if(/^\d{4}-\d\d-01$/.test(viewMonth))cursor=new Date(viewMonth+'T12:00:00');
@@ -560,6 +586,58 @@ function loadTasks(list){
     list.append(newTask(list,item.text,item.done,item.minutes,range));
   }
 }
+// ISO date-only strings are parsed at UTC midnight, including across DST changes.
+function daysUntil(date,target){
+  return (Date.parse(target)-Date.parse(date))/86400000;
+}
+function showCountdown(day){
+  const date=day.dataset.id.slice(1),badge=day.querySelector('.countdown');
+  badge.hidden=!countdown||date>countdown;
+  if(badge.hidden){badge.textContent='';return}
+  const left=daysUntil(date,countdown);
+  badge.classList.toggle('goal',left===0);
+  badge.textContent=left===0?tr('目标日','Goal'):tr('剩 '+left+' 天',left+(left===1?' day':' days'));
+  badge.title=tr('倒计时目标日 ','Countdown to ')+countdown;
+  badge.setAttribute('aria-label',date+' · '+badge.textContent+' · '+badge.title);
+}
+const countMenu=$('countMenu');
+function openCountdown(day,x,y){
+  countMenu.hidePopover();
+  $('options').open=false;
+  const date=day.dataset.id.slice(1);
+  $('countDate').textContent=date+(date===countdown?tr(' · 目标日',' · Goal'):'');
+  $('setGoal').hidden=date===countdown;
+  $('setGoal').textContent=countdown?tr('改为倒计时目标日','Move countdown to this date'):tr('设为倒计时目标日','Count down to this date');
+  $('clearGoal').hidden=!countdown;
+  $('clearGoal').textContent=tr('清除倒计时','Clear countdown')+' · '+countdown;
+  function select(value){
+    countMenu.hidePopover();
+    countdown=value;
+    document.querySelectorAll('.day').forEach(showCountdown);
+    persist();
+  }
+  $('setGoal').onclick=()=>select(date);
+  $('clearGoal').onclick=()=>select('');
+  countMenu.showPopover();
+  countMenu.style.left=Math.max(6,Math.min(x,innerWidth-countMenu.offsetWidth-6))+'px';
+  countMenu.style.top=Math.max(6,Math.min(y,innerHeight-countMenu.offsetHeight-6))+'px';
+  if(date!==countdown)$('setGoal').focus({preventScroll:true});
+  else countMenu.focus({preventScroll:true});
+}
+$('weeks').addEventListener('contextmenu',e=>{
+  const day=e.target.closest('.day');
+  if(!day||e.target.matches('textarea')&&e.target.value)return;
+  e.preventDefault();
+  openCountdown(day,e.clientX,e.clientY);
+});
+// WebKit can send contextmenu before pointerup. Dismiss on the next press.
+document.addEventListener('pointerdown',e=>{
+  if(!countMenu.contains(e.target))countMenu.hidePopover();
+},true);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'||e.key==='Tab')countMenu.hidePopover();
+});
+document.addEventListener('scroll',()=>countMenu.hidePopover(),true);
 function cell(row,date,isNote){
   // Keep the previous Sunday as the weekly storage key for existing plans and backups.
   const id=isNote?'w'+stamp(plus(date,-1)):'d'+stamp(date);
@@ -575,6 +653,14 @@ function cell(row,date,isNote){
     cell.dataset.title=range+tr(' 本周重点',' weekly priorities');
   }else{
     cell.className='cell day';
+    const badge=document.createElement('button');
+    badge.className='countdown';
+    badge.onclick=()=>{
+      const rect=badge.getBoundingClientRect();
+      openCountdown(cell,rect.left,rect.bottom+3);
+    };
+    cell.prepend(badge);
+    showCountdown(cell);
     if(date.getMonth()!==cursor.getMonth())cell.classList.add('out');
     num.textContent=date.getDate()===1?short(date):date.getDate();
     cell.dataset.title=stamp(date)+tr(' 计划',' task');
@@ -608,6 +694,7 @@ function refreshDates(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDates()});
 function draw(){
+  countMenu.hidePopover();
   const y=cursor.getFullYear(),m=cursor.getMonth();
   $('month').textContent=language==='en'?cursor.toLocaleDateString('en-US',{year:'numeric',month:'long'}):y+'年 '+(m+1)+'月';
   document.title=$('month').textContent+' · '+tr('月计划表','Monthly Planner');
@@ -637,7 +724,7 @@ $('next').onclick=()=>jump(cursor,1);
 $('today').onclick=()=>jump(new Date(),0);
 document.addEventListener('click',e=>{if(!e.target.closest('summary'))$('options').open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('options').open=false});
-$('save').onclick=()=>call('export',{json:JSON.stringify({format:key,plans:data},null,2)}).catch(warn);
+$('save').onclick=()=>call('export',{json:JSON.stringify({format:key,plans:data,countdown},null,2)}).catch(warn);
 $('backups').onclick=()=>call('backups').catch(warn);
 $('restore').onclick=async()=>{
   try{
@@ -646,16 +733,19 @@ $('restore').onclick=async()=>{
     const source=JSON.parse(raw);
     if(source.format!==key)throw Error();
     const plans=validate(source.plans);
+    const target=source.countdown===undefined?countdown:validateTarget(source.countdown);
+    const change=target===countdown?'':target?tr('倒计时目标将设为 '+target+'。\n','The countdown will move to '+target+'.\n'):tr('将清除倒计时。\n','The countdown will be cleared.\n');
     const n=Object.keys(plans).filter(k=>data[k]&&!sameTasks(plans[k],data[k])).length;
     const count=Object.keys(plans).length;
-    if(!confirm(tr('将合并 '+count+' 条计划，其中 '+n+' 条现有内容会被覆盖。继续导入吗？',
+    if(!confirm(change+tr('将合并 '+count+' 条计划，其中 '+n+' 条现有内容会被覆盖。继续导入吗？',
       'Import '+count+' '+(count===1?'entry':'entries')+'? This will replace '+n+' existing '+(n===1?'entry.':'entries.'))))return;
-    const before=data,wasDirty=dirty;
+    const before=data,oldTarget=countdown,wasDirty=dirty;
     document.body.inert=true;
     try{
       data={...data};
       for(const [id,value] of Object.entries(plans))data[id]=readTasks(value);
-      if(!await persist(true)){data=before;dirty=wasDirty;statusText(dirty?'unsaved':'local')}
+      countdown=target;
+      if(!await persist(true)){data=before;countdown=oldTarget;dirty=wasDirty;statusText(dirty?'unsaved':'local')}
       draw();
     }finally{document.body.inert=false}
   }catch{alert(tr('无法读取，请选择从月计划表导出的 JSON 备份。','Could not read this file. Choose a JSON backup exported from Monthly Planner.'))}

@@ -19,6 +19,11 @@ struct StoreTests {
             let store=try Store(root)
             try check(store.plans(),[:])
             try store.save(sample)
+            try store.save(sample,countdown:"2028-02-29")
+            do {
+                try store.save([:],countdown:"2027-02-29")
+                fatalError("Invalid countdown was accepted")
+            } catch { try check(store.plans(),sample) }
             try store.set("language","zh")
             try store.backup()
             do {
@@ -35,21 +40,27 @@ struct StoreTests {
             try check(store.plans(),sample)
             let prefs=try store.settings()
             precondition(prefs["language"]=="zh")
+            precondition(store.countdown=="2028-02-29")
             let all=try FileManager.default.contentsOfDirectory(at:store.backups,includingPropertiesForKeys:nil)
             let json=try JSONSerialization.jsonObject(with:Data(contentsOf:all[0])) as! [String:Any]
             let restored=try Store(tmp.appendingPathComponent("Restored"))
-            try restored.save(json["plans"] as! [String:Any],importing:true)
+            try restored.save(json["plans"] as! [String:Any],countdown:json["countdown"] as? String,importing:true)
+            precondition(restored.countdown=="2028-02-29")
             try check(restored.plans(),sample)
             try restored.save([:],importing:true)
             let safety=try FileManager.default.contentsOfDirectory(at:restored.backups,includingPropertiesForKeys:nil)
             precondition(safety.count==1 && safety[0].lastPathComponent.contains("before-import"))
             try check(restored.plans(),[:])
+            precondition(restored.countdown=="2028-02-29")
+            try restored.save([:],countdown:"")
+            let cleared = try restored.settings()
+            precondition(restored.countdown.isEmpty && cleared["countdown"]=="")
             if let qa=CommandLine.arguments.dropFirst().first {
                 let fixture=try JSONSerialization.jsonObject(with:Data(contentsOf:URL(fileURLWithPath:qa))) as! [String:Any]
                 try restored.save(fixture["plans"] as! [String:Any],importing:true)
                 try check(restored.plans(),fixture["plans"] as! [String:Any])
             }
         }
-        print("PASS: empty start, transaction, preferences, reopen, writer lock, daily backup, restore, pre-import snapshot, deletion.")
+        print("PASS: empty start, transaction, preferences, countdown, reopen, writer lock, daily backup, restore, pre-import snapshot, deletion.")
     }
 }
