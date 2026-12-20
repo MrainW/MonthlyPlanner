@@ -67,7 +67,7 @@ shasum -a 256 -c SHA256SUMS.txt
 
 ## 从源码构建
 
-在此目录运行 `./build.sh`。需要当前 Mac 的 Xcode Command Line Tools。脚本输出应用路径并进行本机临时签名，不会覆盖已安装的应用。请退出原应用再更换。发布给其他设备需另外处理签名和公证。
+在此目录运行 `./build.sh`。需要当前 Mac 的 Xcode Command Line Tools。脚本输出应用路径并进行本机临时签名，不会覆盖已安装的应用。请退出原应用再更换。
 
 用 `./build.sh --qa` 构建隔离的测试版。测试版使用系统临时目录下的 MonthlyPlanner-QA。运行存储测试可执行以下命令。
 
@@ -76,5 +76,20 @@ mkdir -p build
 swiftc Store.swift StoreTests.swift -o build/StoreTests
 build/StoreTests
 ```
+
+### 发布 macOS 版本
+
+维护者可在 [macOS release](https://github.com/MrainW/MonthlyPlanner/actions/workflows/release.yml) 页面点击 **Run workflow** 试跑。手动运行只生成版本号为 `0.0.0` 的测试包，不会发布。
+
+正式发布时，在要发布的提交上创建并推送新的 `v主版本.次版本.修订号` 标签。请将示例中的版本号换成下一版的实际版本号。
+
+```sh
+git tag -a v1.2.0 -m "Monthly Planner 1.2.0"
+git push origin refs/tags/v1.2.0
+```
+
+GitHub Actions 会把标签中的版本号写入应用，运行存储测试，构建并验证双架构安装包，再发布 `MonthlyPlanner-macOS.zip` 和 `SHA256SUMS.txt`。下载按钮始终指向最新正式版。普通分支推送和 `v1.2.0-beta.1` 等预发布标签不会触发发布。工作流沿用临时签名，不进行 Apple 公证。
+
+在本机运行 `./scripts/package-macos.sh v1.2.0` 可单独测试打包，输出目录为 `build/release/`。
 
 MIT License

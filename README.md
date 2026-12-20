@@ -93,7 +93,7 @@ Install the Xcode Command Line Tools on your Mac, then run this command from the
 ./build.sh
 ```
 
-The script builds the app, applies an ad hoc signature for local use, and prints the path to `Monthly Planner.app`. To install it, copy the app to `~/Applications/`. Quit any existing copy before replacing it. The build script leaves installed copies untouched. Distribution to other Macs requires separate signing and notarization.
+The script builds the app, applies an ad hoc signature for local use, and prints the path to `Monthly Planner.app`. To install it, copy the app to `~/Applications/`. Quit any existing copy before replacing it. The build script leaves installed copies untouched.
 
 ### Test with isolated data
 
@@ -106,6 +106,21 @@ mkdir -p build
 swiftc Store.swift StoreTests.swift -o build/StoreTests
 build/StoreTests
 ```
+
+### Publish a macOS release
+
+Maintainers can test the full build without publishing by selecting **Run workflow** on [macOS release](https://github.com/MrainW/MonthlyPlanner/actions/workflows/release.yml). A manual run produces a test package marked `0.0.0`.
+
+To publish, push a new stable tag in the form `vMAJOR.MINOR.PATCH` on the intended commit. Replace the example version with the next release number.
+
+```sh
+git tag -a v1.2.0 -m "Monthly Planner 1.2.0"
+git push origin refs/tags/v1.2.0
+```
+
+GitHub Actions uses the tag as the app version, runs the storage tests, builds both architectures, and verifies the packaged app. It publishes `MonthlyPlanner-macOS.zip` and `SHA256SUMS.txt` with the same filenames used by the download links. Branch pushes and prerelease tags such as `v1.2.0-beta.1` do not publish releases. The workflow uses ad hoc signing and skips Apple notarization.
+
+To test packaging locally, run `./scripts/package-macos.sh v1.2.0`. The files appear in `build/release/`.
 
 ## License
 
