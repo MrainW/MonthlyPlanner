@@ -3,10 +3,11 @@
 **English** · [简体中文](README.zh-CN.md)
 
 [![Download Monthly Planner for macOS (ZIP)](docs/download-en.svg)](https://github.com/MrainW/MonthlyPlanner/releases/latest/download/MonthlyPlanner-macOS.zip)
+[![Download for Windows x64](docs/download-windows-en.svg)](https://github.com/MrainW/MonthlyPlanner/releases/latest/download/MonthlyPlanner-Windows-x64.exe)
 
-macOS 15 or later · Apple silicon and Intel · [Installation](#install-on-macos) · [Release notes](https://github.com/MrainW/MonthlyPlanner/releases/latest)
+[macOS 15+ · Apple silicon and Intel](#install-on-macos) · [Windows 10/11 · x64](#install-on-windows) · [Release notes](https://github.com/MrainW/MonthlyPlanner/releases/latest)
 
-Monthly Planner is an offline calendar for macOS. Plan a month at a glance, keep weekly priorities next to your daily tasks, and count down to a date. The app uses Swift, AppKit, WebKit, and SQLite. It runs on your Mac without a browser, web server, account, or internet connection.
+Monthly Planner is an offline calendar for macOS and Windows. Plan a month at a glance, keep weekly priorities next to your daily tasks, and count down to a date. Both editions save your plans locally in SQLite. Day-to-day planning needs no account or internet connection.
 
 ![April 2027 sample calendar with weekly priorities, completed tasks, and a 15-day countdown to a spring talk](docs/screenshots/month-en.png)
 
@@ -31,11 +32,24 @@ The expected result is `MonthlyPlanner-macOS.zip: OK`. If the check fails, disca
 
 </details>
 
+## Install on Windows
+
+1. [Download MonthlyPlanner-Windows-x64.exe](https://github.com/MrainW/MonthlyPlanner/releases/latest/download/MonthlyPlanner-Windows-x64.exe) for Windows 10 (1809 or newer) or Windows 11 on x64. The installer includes the .NET runtime.
+2. This build has no Windows Authenticode certificate. Before running it, compare the output of the PowerShell command below with [SHA256SUMS-Windows.txt](https://github.com/MrainW/MonthlyPlanner/releases/latest/download/SHA256SUMS-Windows.txt) from the same release. Stop if the hash differs or you do not trust the source.
+
+   ```powershell
+   Get-FileHash .\MonthlyPlanner-Windows-x64.exe -Algorithm SHA256
+   ```
+
+3. Run the installer and open **Monthly Planner** from Start. If prompted, install the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and reopen the app.
+
 ## Update from the app
 
-Starting with v1.2.0, choose **Monthly Planner → Check for Updates…** in the macOS menu bar. If a newer version is available, choose **Install Update**, then **Install and Relaunch**. If you have v1.1.1 or earlier, follow the [installation steps](#install-on-macos) once to replace the old app. Your plans and backups stay in their existing folder.
+**Windows** — Open **… → Check for Updates…** at the top right. Confirm the download, then finish setup. The app verifies a signed Windows manifest and the installer's SHA-256 hash before starting setup.
 
-Planning works offline. The updater contacts GitHub only when you request a check or an update. It never uploads your plans or backups. [Sparkle](https://sparkle-project.org/documentation/) verifies the signed update feed and checks the ZIP signature before extraction. The update dialogs follow your macOS language.
+**macOS** — Starting with v1.2.0, choose **Monthly Planner → Check for Updates…** in the macOS menu bar. If a newer version is available, choose **Install Update**, then **Install and Relaunch**. If you have v1.1.1 or earlier, follow the [installation steps](#install-on-macos) once to replace the old app. Your plans and backups stay in their existing folder.
+
+Planning works offline. The updater contacts GitHub only when you request a check or an update. It never uploads your plans or backups. On macOS, [Sparkle](https://sparkle-project.org/documentation/) verifies the signed update feed and checks the ZIP signature before extraction. The update dialogs follow your macOS language.
 
 ## Plan your month
 
@@ -46,7 +60,7 @@ Each row runs from Monday through Sunday. The leftmost column holds the week's p
 - **Completed items** — Check the box on the right to strike through a task or priority. Uncheck it to mark the item incomplete.
 - **Language** — Choose **中文** or **English** at the top of the window. Your entries stay in the language you wrote them in.
 
-Changes save automatically on your Mac. Closing the last window quits the app.
+Changes save automatically on your computer. Closing the last window quits the app.
 
 ### Set a time range
 
@@ -58,28 +72,28 @@ Click the clock next to a daily task and enter the start and end times. The dial
 
 Right-click a date number or an empty part of a day cell and choose **Count down to this date**. Starting today, each cell shows the number of days left in its upper-left corner. The target date shows **Goal**. Past dates and dates after the goal show no countdown.
 
-The countdown works across months and years and updates at local midnight. You can set one goal at a time. Right-click another date and choose **Move countdown to this date** to change it. To remove it, click any countdown badge and choose **Clear countdown**.
+The countdown works across months and years and updates around local midnight. You can set one goal at a time. Right-click another date and choose **Move countdown to this date** to change it. To remove it, click any countdown badge and choose **Clear countdown**.
 
 <img src="docs/screenshots/countdown-en.png" width="624" alt="Right-click menu for moving the countdown from April 21 to April 22 or clearing it">
 
 ### Keyboard shortcuts
 
-| Action | Shortcut |
-| --- | --- |
-| Go to today | ⌘T |
-| Previous month | ⌘[ |
-| Next month | ⌘] |
-| Export all plans | ⌘S |
-| Import a backup | ⌘O |
-| Print the month or save it as a PDF | ⌘P |
+| Action | macOS | Windows |
+| --- | --- | --- |
+| Go to today | ⌘T | Ctrl+T |
+| Previous month | ⌘[ | Ctrl+[ |
+| Next month | ⌘] | Ctrl+] |
+| Export all plans | ⌘S | Ctrl+S |
+| Import a backup | ⌘O | Ctrl+O |
+| Print the month or save it as a PDF | ⌘P | Ctrl+P |
 
 ## Back up and restore plans
 
-Choose **File → Show Backups in Finder** to open the `Backups` folder next to the database. Monthly Planner creates a JSON snapshot on launch and at local midnight if the app stays open. It updates the day's snapshot about two seconds after you stop editing and when you quit normally.
+Choose **… → Open backups folder** on Windows or **File → Show Backups in Finder** on macOS to open the `Backups` folder next to the database. Monthly Planner creates a JSON snapshot on launch and around local midnight if the app stays open. It updates the day's snapshot about two seconds after you stop editing and when you quit normally.
 
-Automatic backups stay on the same Mac. Use **File → Export All Plans…** to save a copy on another device.
+Automatic backups stay on the same computer. Use **Export all plans** on one computer and **Import backup** on the other to transfer a JSON copy between Mac and Windows. There is no automatic sync.
 
-To restore a JSON file, choose **File → Import Backup…**. Review the changes before confirming.
+To restore a JSON file, choose **Import backup**. Review the changes before confirming.
 
 - **Each imported day or week replaces the entire list for that day or week.** Other lists stay intact. Before overwriting existing data, the app saves a snapshot with `before-import` in its filename.
 - Backups include the countdown. If an older backup has no countdown field, your current goal stays in place.
@@ -87,11 +101,17 @@ To restore a JSON file, choose **File → Import Backup…**. Review the changes
 
 ### Local storage
 
-Choose **File → Show Database in Finder** to locate `~/Library/Application Support/Monthly Planner/planner.db`. Quit the app before manually copying the database.
+On Windows the database is `%LOCALAPPDATA%\Monthly Planner\planner.db`. On macOS choose **File → Show Database in Finder** to locate `~/Library/Application Support/Monthly Planner/planner.db`. Quit the app before manually copying the database.
 
 SQLite stores your plans, time ranges, countdown, language, and last viewed month. The app does not encrypt the database or backups. The `plans` table stores one task array per day or week. Use the `tasks` view for read-only queries. For compatibility with earlier versions, each weekly key uses the date of the Sunday before that week's Monday.
 
 ## Build from source
+
+### Windows
+
+From PowerShell 7 on Windows with the .NET 10 SDK and Inno Setup 6 installed, run `./scripts/package-windows.ps1 -Tag v1.3.0`. The installer is written to `build/windows-release/`.
+
+### macOS
 
 Install the Xcode Command Line Tools on your Mac, then run this command from the repository root.
 
@@ -113,21 +133,21 @@ swiftc Store.swift StoreTests.swift -o build/StoreTests
 build/StoreTests
 ```
 
-### Publish a macOS release
+### Publish a desktop release
 
-Maintainers can test the full build without publishing by selecting **Run workflow** on [macOS release](https://github.com/MrainW/MonthlyPlanner/actions/workflows/release.yml). A manual run produces a test package marked `0.0.0`.
+Maintainers can test the full build without publishing by selecting **Run workflow** on [Desktop release](https://github.com/MrainW/MonthlyPlanner/actions/workflows/release.yml). A manual run produces a test package for each platform marked `0.0.0`.
 
 To publish, push a new stable tag in the form `vMAJOR.MINOR.PATCH` on the intended commit. Replace the example version with the next release number.
 
 ```sh
-git tag -a v1.2.1 -m "Monthly Planner 1.2.1"
-git push origin refs/tags/v1.2.1
+git tag -a v1.3.1 -m "Monthly Planner 1.3.1"
+git push origin refs/tags/v1.3.1
 ```
 
-GitHub Actions uses the tag as the app version, runs the storage tests, builds both architectures, and verifies the packaged app. The tag workflow needs the `SPARKLE_PRIVATE_KEY` Actions secret matching `scripts/sparkle-public-key.txt`. Keep a secure backup of the private key outside the repository. The workflow signs the ZIP and publishes `appcast.xml` alongside `MonthlyPlanner-macOS.zip` and `SHA256SUMS.txt`. Never edit the signed feed or replace the ZIP after publication. Branch pushes and prerelease tags such as `v1.2.0-beta.1` do not publish releases. The workflow uses ad hoc signing and skips Apple notarization.
+GitHub Actions uses the tag as the app version, runs the storage tests, builds both architectures, and verifies the packaged app. The tag workflow needs the `SPARKLE_PRIVATE_KEY` Actions secret matching `scripts/sparkle-public-key.txt`. Keep a secure backup of the private key outside the repository. The workflow signs the ZIP and publishes `appcast.xml` alongside `MonthlyPlanner-macOS.zip` and `SHA256SUMS.txt`. Never edit the signed feed or replace the ZIP after publication. Branch pushes and prerelease tags such as `v1.3.1-beta.1` do not publish releases. The Mac build is ad hoc signed and skips Apple notarization. The Windows job publishes the installer, `SHA256SUMS-Windows.txt` and `windows-x64.json`. Its `WINDOWS_UPDATE_KEY` secret is a base64-encoded P-256 private PEM matching the public key in `windows/update-public.txt`. Both builds must pass before publication.
 
-To test packaging locally, run `./scripts/package-macos.sh v1.2.0`. The files appear in `build/release/`.
+To test packaging locally, run `./scripts/package-macos.sh v1.3.0`. The files appear in `build/release/`.
 
 ## License
 
-[MIT License](LICENSE) · The app includes [Sparkle](https://github.com/sparkle-project/Sparkle), with its license in `Contents/Resources/Sparkle-LICENSE.txt`.
+[MIT License](LICENSE) · The macOS app includes [Sparkle](https://github.com/sparkle-project/Sparkle), with its license in `Contents/Resources/Sparkle-LICENSE.txt`.
