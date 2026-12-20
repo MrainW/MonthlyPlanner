@@ -1,3 +1,4 @@
+'use strict';
 // Only embedded by the Windows host, before the shared calendar script.
 (() => {
   const pending = new Map();
@@ -14,7 +15,10 @@
     if (data.error) promise.reject(new Error(data.error));
     else promise.resolve(data.value);
   });
-  window.webkit = {messageHandlers: {planner: {postMessage}}};
+  window.plannerPost = postMessage;
+  const menu = document.querySelector('#options summary');
+  menu.dataset.enLabel = 'Backup, print and updates';
+  menu.setAttribute('aria-label', '备份、打印与更新');
   const backup = document.getElementById('backups');
   backup.textContent = '打开备份文件夹';
   backup.dataset.en = 'Open backups folder';

@@ -105,16 +105,38 @@ sealed class PlannerWindow : Form
             web.AllowExternalDrop = false;
             core.NewWindowRequested += (_, e) => e.Handled = true;
             core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
-            core.NavigationStarting += (_, e) => e.Cancel = loaded || e.Uri != "about:blank";
+            // Serve exactly one embedded document. Never give a remote page access to the bridge.
+            const string page = "https://monthlyplanner.invalid/index.html";
+            var html = Program.Resource("Planner.html")
+                .Replace("window.webkit.messageHandlers.planner.postMessage", "window.plannerPost")
+                .Replace("<script>", "<script>\n" + Program.Resource("bridge.js") + "\n");
+            var bytes = System.Text.Encoding.UTF8.GetBytes(html);
+            core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All,
+                CoreWebView2WebResourceRequestSourceKinds.All);
+            core.WebResourceRequested += (_, e) =>
+            {
+                e.Response = e.Request.Uri == page && e.ResourceContext == CoreWebView2WebResourceContext.Document
+                    ? env.CreateWebResourceResponse(new MemoryStream(bytes, false), 200, "OK",
+                        "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store")
+                    : env.CreateWebResourceResponse(null, 403, "Forbidden", "");
+            };
+            core.NavigationStarting += (_, e) => e.Cancel = loaded || e.Uri != page;
+#if PLANNER_SMOKE
+            core.NavigationCompleted += (_, e) => Smoke.Log($"navigation {e.IsSuccess} {e.WebErrorStatus} {core.Source}");
+            core.Settings.AreDefaultScriptDialogsEnabled = false;
+            core.ScriptDialogOpening += (_, e) => Smoke.Log(e.Message);
+#endif
             core.WebMessageReceived += (_, e) =>
             {
-                if (e.Source != "about:blank" || core.Source != "about:blank") return;
+#if PLANNER_SMOKE
+                Smoke.Log($"bridge origin {e.Source} {core.Source}");
+#endif
+                if (e.Source != page || core.Source != page) return;
                 string message = e.WebMessageAsJson;
                 // Return from WebView2's callback before opening native dialogs.
                 BeginInvoke(() => HandleMessage(message));
             };
-            var html = Program.Resource("Planner.html").Replace("<script>", "<script>\n" + Program.Resource("bridge.js"));
-            core.NavigateToString(html);
+            core.Navigate(page);
             Backup();
             midnight.Start();
         }

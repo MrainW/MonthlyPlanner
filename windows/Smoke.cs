@@ -11,7 +11,7 @@ static class Smoke
         if (!ok) throw new Exception("Failed: " + test);
     }
 
-    static void Log(string text) => File.AppendAllText("smoke.log", text + Environment.NewLine);
+    public static void Log(string text) => File.AppendAllText("smoke.log", text + Environment.NewLine);
     public static void Fail(string error) { Log(error); Environment.Exit(1); }
 
     public static int Run()
@@ -62,6 +62,7 @@ static class Smoke
                             await Task.Delay(200);
                             if (window.Loaded && await window.Evaluate("!document.body.inert") == "true") break;
                         }
+                        if (!window.Loaded) Log(await window.Evaluate("[location.href, document.readyState, typeof window.plannerPost, typeof launch]"));
                         Require(window.Loaded, "WebView2 load");
                         var edited = await window.Evaluate("""
                             (() => {
