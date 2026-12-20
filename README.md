@@ -4,22 +4,32 @@
 
 Monthly Planner is an offline calendar for macOS. Plan a month at a glance, keep weekly priorities next to your daily tasks, and count down to a date. The app uses Swift, AppKit, WebKit, and SQLite. It runs on your Mac without a browser, web server, account, or internet connection.
 
+![April 2027 sample calendar with weekly priorities, completed tasks, and a 15-day countdown to a spring talk](docs/screenshots/month-en.png)
+
 ## Plan your month
 
 Each row runs from Monday through Sunday. The leftmost column holds the week's priorities.
 
-- **Daily tasks** — Click a date cell and type. Press Return to add another task. Click the clock to set a start and end time. The time range appears before the task.
+- **Daily tasks** — Click a date cell and type. Press Return to add another task.
 - **Weekly priorities** — Add items in the **Weekly priorities** column. These items have no time ranges.
 - **Completed items** — Check the box on the right to strike through a task or priority. Uncheck it to mark the item incomplete.
 - **Language** — Choose **中文** or **English** at the top of the window. Your entries stay in the language you wrote them in.
 
 Changes save automatically on your Mac. Closing the last window quits the app.
 
+### Set a time range
+
+Click the clock next to a daily task and enter the start and end times. The dialog shows the duration. Click **Save** to display the time range before the task.
+
+<img src="docs/screenshots/time-en.png" width="624" alt="Time settings for a hike from 08:00 to 11:30, lasting 3 hours and 30 minutes">
+
 ### Set a countdown
 
 Right-click a date number or an empty part of a day cell and choose **Count down to this date**. Starting today, each cell shows the number of days left in its upper-left corner. The target date shows **Goal**. Past dates and dates after the goal show no countdown.
 
 The countdown works across months and years and updates at local midnight. You can set one goal at a time. Right-click another date and choose **Move countdown to this date** to change it. To remove it, click any countdown badge and choose **Clear countdown**.
+
+<img src="docs/screenshots/countdown-en.png" width="624" alt="Right-click menu for moving the countdown from April 21 to April 22 or clearing it">
 
 ### Keyboard shortcuts
 
