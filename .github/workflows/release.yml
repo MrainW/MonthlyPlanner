@@ -1,4 +1,4 @@
-name: macOS release
+name: Desktop release
 
 on:
   push:
@@ -46,24 +46,80 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  windows:
+    if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted)
+    runs-on: windows-2025
+    timeout-minutes: 20
+    outputs:
+      artifact: windows-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ensure the Windows test runner has WebView2
+        shell: pwsh
+        run: |
+          $runtime = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe"
+          if (!(Test-Path $runtime)) {
+            $setup = "$env:RUNNER_TEMP\WebView2Setup.exe"
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
+            $signature = Get-AuthenticodeSignature $setup
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation,') {
+              throw 'Invalid Microsoft WebView2 installer signature'
+            }
+            $process = Start-Process $setup -ArgumentList '/silent /install' -PassThru -Wait
+            if ($process.ExitCode -ne 0) { throw 'WebView2 installation failed' }
+          }
+      - name: Package, install and run Windows x64
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { 'v0.0.0' } else { $env:GITHUB_REF_NAME }
+          ./scripts/package-windows.ps1 -Tag $tag -TestInstall
+          ./scripts/test-windows.ps1
+      - name: Sign the Windows update manifest
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          WINDOWS_UPDATE_KEY: ${{ secrets.WINDOWS_UPDATE_KEY }}
+        run: node scripts/sign-windows.mjs ($env:GITHUB_REF_NAME.Substring(1))
+      - name: Verify the installer and reject tampered metadata with the app verifier
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        shell: pwsh
+        run: ./scripts/test-windows.ps1 -Version ($env:GITHUB_REF_NAME.Substring(1))
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            build/windows-release/MonthlyPlanner-Windows-x64.exe
+            build/windows-release/SHA256SUMS-Windows.txt
+            build/windows-release/windows-x64.json
+          if-no-files-found: error
+          retention-days: 3
+
   publish:
-    needs: package
+    needs: [package, windows]
     if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     concurrency:
-      group: publish-macos
+      group: publish-desktop
       queue: max
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ needs.package.outputs.artifact }}
           digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.windows.outputs.artifact }}
+          digest-mismatch: error
       - name: Check download integrity
         run: |
           sha256sum --check --strict SHA256SUMS.txt
+          sha256sum --check --strict SHA256SUMS-Windows.txt
+          test -s windows-x64.json
           test -s appcast.xml
       - name: Publish a new stable version
         env:
@@ -92,6 +148,12 @@ jobs:
             exit 0
           fi
           cat > notes.md <<'NOTES'
+          **Windows 10/11 · x64**
+
+          Run **MonthlyPlanner-Windows-x64.exe**. The installer has no Authenticode certificate. [Installation and verification](https://github.com/MrainW/MonthlyPlanner#install-on-windows). For future updates choose **… → Check for Updates**.
+
+          运行 **MonthlyPlanner-Windows-x64.exe**。安装包未使用 Windows 代码签名证书。[安装和校验说明](https://github.com/MrainW/MonthlyPlanner/blob/main/README.zh-CN.md#在-windows-上安装)。以后可在右上角选择「… → 检查更新」。
+
           **macOS 15+ · Apple silicon & Intel**
 
           **Already using v1.2.0 or later?** Choose **Monthly Planner → Check for Updates…** to install from the app.
@@ -103,5 +165,6 @@ jobs:
           下载 **MonthlyPlanner-macOS.zip**，解压后将 **Monthly Planner.app** 拖入「应用程序」。此版本采用临时签名，未经 Apple 公证。[安装与校验说明](https://github.com/MrainW/MonthlyPlanner/blob/main/README.zh-CN.md#安装说明)
           NOTES
           gh release create "$tag" MonthlyPlanner-macOS.zip SHA256SUMS.txt appcast.xml \
-            --repo "$repo" --verify-tag --latest --title "Monthly Planner ${tag#v} for macOS" \
+            MonthlyPlanner-Windows-x64.exe SHA256SUMS-Windows.txt windows-x64.json \
+            --repo "$repo" --verify-tag --latest --title "Monthly Planner ${tag#v} for macOS and Windows" \
             --notes-file notes.md --generate-notes

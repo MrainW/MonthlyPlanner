@@ -23,3 +23,11 @@ Monthly-plans-*.json
 .env.*
 *.p12
 *.mobileprovision
+
+# .NET and local signing keys
+/windows/bin/
+/windows/obj/
+*.user
+*.pfx
+*.key
+*.pem

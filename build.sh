@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 name="Monthly Planner"
 bundle="org.monthlyplanner.desktop"
 flags=(-O)
-version=1.2.0
+version=1.3.0
 minimum="$(sw_vers -productVersion | cut -d. -f1).0"
 if [[ "${1:-}" == "--qa" ]]; then
   name="Planner QA"
